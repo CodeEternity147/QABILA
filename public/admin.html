@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex,nofollow">
+    <meta name="theme-color" content="#063d2c">
+    <title>Qabila Store Admin</title>
+    <link rel="stylesheet" href="/admin.css">
+    <script src="/admin.js" defer></script>
+  </head>
+  <body>
+    <header class="admin-header">
+      <a class="admin-brand" href="/" aria-label="Qabila home"><img src="/images/qabila-logo.png" alt="Qabila"><strong>STORE ADMIN</strong></a>
+      <div class="admin-header-actions"><a href="/">View storefront ↗</a><button id="logout-button" type="button" hidden>Sign out</button></div>
+    </header>
+    <main>
+      <section id="login-panel" class="login-panel">
+        <p class="eyebrow">SECURE STORE ACCESS</p>
+        <h1>Welcome back.</h1>
+        <p>Sign in to manage Qabila products, stock, orders and checkout settings.</p>
+        <form id="login-form">
+          <label>Admin password<input type="password" name="password" autocomplete="current-password" required minlength="16"></label>
+          <p class="form-error" id="login-error" role="alert"></p>
+          <button class="button" type="submit">Sign in</button>
+        </form>
+        <small>Admin access must be configured on the server. No default password is provided.</small>
+      </section>
+
+      <section id="dashboard" hidden>
+        <div class="dashboard-title">
+          <div><p class="eyebrow">QABILA COMMERCE</p><h1>Store operations</h1></div>
+          <span class="local-badge">LIVE STORE DATA</span>
+        </div>
+        <div class="metric-grid" id="metrics"></div>
+        <section class="admin-section">
+          <div class="section-title"><div><p class="eyebrow">CATALOGUE</p><h2>Products &amp; stock</h2></div></div>
+          <div id="product-list" class="product-list"></div>
+          <details class="create-panel">
+            <summary>+ Add a product</summary>
+            <form id="create-product-form" class="admin-form product-create-form">
+              <label>Product name<input name="name" required minlength="2" maxlength="100"></label>
+              <label>Description<textarea name="description" required minlength="5" maxlength="1000" rows="3"></textarea></label>
+              <label>Ingredients, comma-separated <span>(optional until confirmed)</span><input name="ingredients" placeholder="Only enter confirmed ingredients"></label>
+              <label>Product photo<select name="image"><option value="/images/qabila-tea-packaging.jpeg">Supplied Royal Tea pack</option><option value="/images/qabila-premium-tea-box.jpeg">Supplied Premium Tea box</option><option value="/images/qabila-honey-jar.jpeg">Supplied Honey jar</option><option value="/images/qabila-royal-tea-campaign.jpeg">Supplied campaign image</option></select></label>
+              <label class="check-label"><input name="productActive" type="checkbox" checked> Publish product</label>
+              <h3>First pack size</h3>
+              <label>Pack size / weight<input name="label" required maxlength="60" placeholder="Enter confirmed pack size"></label>
+              <label>SKU<input name="sku" maxlength="40"></label>
+              <label>Selling price (₹)<input name="price" type="number" min="0.01" step="0.01" required></label>
+              <label>MRP (₹), optional<input name="mrp" type="number" min="0.01" step="0.01"></label>
+              <label>Product tax rate (%)<input name="taxPercent" type="number" min="0" max="28" step="0.01" required></label>
+              <label>Stock quantity<input name="stock" type="number" min="0" step="1" value="0" required></label>
+              <label class="check-label"><input name="variantActive" type="checkbox"> Enable this pack for sale</label>
+              <p class="form-error" role="alert"></p>
+              <button class="button" type="submit">Create product</button>
+            </form>
+          </details>
+        </section>
+
+        <section class="admin-section">
+          <div class="section-title"><div><p class="eyebrow">DELIVERY &amp; TAX</p><h2>Checkout settings</h2></div></div>
+          <p class="section-help">Checkout stays blocked until the delivery, tax, inventory and Cash on Delivery values below are fully configured. Confirm tax treatment with your accountant before taking orders.</p>
+          <form id="settings-form" class="admin-form settings-form">
+            <label>Shipping fee (₹)<input name="shippingFee" type="number" min="0" step="0.01" placeholder="Required; use 0 for free shipping"></label>
+            <label>Free shipping from (₹), optional<input name="freeShippingThreshold" type="number" min="0.01" step="0.01"></label>
+            <label>Shipping tax rate (%)<input name="shippingTaxPercent" type="number" min="0" max="28" step="0.01" placeholder="Required; use 0 if applicable"></label>
+            <label>COD minimum (₹)<input name="codMinimum" type="number" min="0" step="0.01" value="0"></label>
+            <label>COD maximum (₹), optional<input name="codMaximum" type="number" min="0.01" step="0.01"></label>
+            <label>Serviceable PIN codes<input name="pincodes" placeholder="Comma-separated six-digit PIN codes"></label>
+            <label class="check-label"><input name="pricesIncludeTax" type="checkbox"> Product and shipping prices already include tax</label>
+            <label class="check-label"><input name="codEnabled" type="checkbox"> Enable Cash on Delivery for configured PIN codes</label>
+            <p class="form-error" role="alert"></p>
+            <button class="button" type="submit">Save checkout settings</button>
+          </form>
+        </section>
+
+        <section class="admin-section">
+          <div class="section-title"><div><p class="eyebrow">FULFILMENT</p><h2>Customer orders</h2></div><button id="refresh-orders" class="outline-button" type="button">Refresh orders</button></div>
+          <div id="order-list" class="order-list"></div>
+        </section>
+      </section>
+    </main>
+    <div id="admin-toast" role="status" aria-live="polite"></div>
+  </body>
+</html>

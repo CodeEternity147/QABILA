@@ -2,6 +2,7 @@
   "name": "qabila-storefront",
   "version": "1.0.0",
   "private": true,
+  "main": "server.js",
   "description": "Qabila storefront with a persistent SQLite catalog and Cash on Delivery orders",
   "engines": {
     "node": ">=24.0.0"
@@ -9,7 +10,7 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test",
-    "check": "node --check server.js && node --check db.js && node --check commerce.js && node --check app.js && node --check product.js",
+    "check": "node --check server.js && node --check db.js && node --check commerce.js && node --check public/app.js && node --check public/product.js",
     "deploy:preview": "npx vercel",
     "deploy:prod": "npx vercel --prod"
   }

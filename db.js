@@ -117,9 +117,9 @@ db.prepare(`
 `).run(
   "premium-tea",
   "Qabila Premium Tea",
-  "Premium tea, as shown on the supplied Qabila package. Pack size, ingredients and specifications are to be confirmed.",
+  "Premium tea, as shown on the supplied Qabila package. Ingredients and specifications are to be confirmed.",
   JSON.stringify([]),
-  "/images/qabila-premium-tea-box.jpeg",
+  "/images/bestseller-premium-tea.jpeg",
   now,
 );
 const premiumTea = db.prepare("SELECT id FROM products WHERE slug = ?").get("premium-tea");
@@ -134,7 +134,7 @@ db.prepare(`
 `).run(
   "honey",
   "Qabila Honey",
-  "Honey presented in a supplied Qabila jar. Pack size, weight and product details are to be confirmed.",
+  "Honey presented in a supplied Qabila jar. Product details are to be confirmed.",
   JSON.stringify([]),
   "/images/qabila-honey-jar.jpeg",
   now,
@@ -145,6 +145,22 @@ db.prepare(`
   SELECT ?, ?, NULL, NULL, NULL, NULL, 0, 0, ?
   WHERE NOT EXISTS (SELECT 1 FROM variants WHERE product_id = ?)
 `).run(honey.id, "Pack size to be configured", now, honey.id);
+for (const product of [
+  { slug: "acacia-honey", name: "Qabila Acacia Honey", description: "Acacia honey from the Qabila collection.", image: "/images/bestseller-acacia-honey.jpeg" },
+  { slug: "masala-chai", name: "Qabila Masala Chai Tea", description: "Masala chai from the Qabila collection.", image: "/images/bestseller-masala-chai.jpeg" },
+  { slug: "forest-honey", name: "Raw Forest Honey", description: "Raw forest honey from the collection.", image: "/images/bestseller-forest-honey.jpeg" },
+]) {
+  db.prepare(`
+    INSERT OR IGNORE INTO products (slug, name, description, ingredients_json, image_path, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?)
+  `).run(product.slug, product.name, product.description, JSON.stringify([]), product.image, now);
+  const row = db.prepare("SELECT id FROM products WHERE slug = ?").get(product.slug);
+  db.prepare(`
+    INSERT INTO variants (product_id, label, sku, price_paise, mrp_paise, tax_bps, stock, active, updated_at)
+    SELECT ?, ?, NULL, NULL, NULL, NULL, 0, 0, ?
+    WHERE NOT EXISTS (SELECT 1 FROM variants WHERE product_id = ?)
+  `).run(row.id, "Pack size to be configured", now, row.id);
+}
 db.prepare(`
   INSERT OR IGNORE INTO store_settings (id, updated_at) VALUES (1, ?)
 `).run(now);

@@ -221,6 +221,15 @@ function renderRelatedProducts(products, currentSlug) {
   });
 }
 
+function showMissingProduct() {
+  document.title = "Product not found — Qabila";
+  document.querySelector("#product-name").textContent = "Product not found";
+  document.querySelector(".breadcrumb-current").textContent = "Product not found";
+  document.querySelector(".detail-description").textContent = "This product is not currently in the catalogue.";
+  document.querySelector(".gallery").hidden = true;
+  document.querySelector(".variant-unavailable").textContent = "Please browse the collection for available products.";
+}
+
 async function loadProduct() {
   try {
     const response = await fetch("/api/storefront");
@@ -228,9 +237,11 @@ async function loadProduct() {
     const data = await response.json();
     productPageState.storefront = data;
     const slug = slugFromUrl();
-    productPageState.product = data.products.find((product) => product.slug === slug)
-      || data.products.find((product) => product.slug === "royal-tea");
-    if (!productPageState.product) throw new Error("This product could not be found.");
+    productPageState.product = data.products.find((product) => product.slug === slug && product.active);
+    if (!productPageState.product) {
+      showMissingProduct();
+      return;
+    }
 
     const product = productPageState.product;
     document.title = `${product.name} — Qabila`;
@@ -268,14 +279,15 @@ async function loadProduct() {
     renderSelectedVariant();
     renderRelatedProducts(data.products, product.slug);
   } catch (error) {
+    console.error("Unable to load the product catalogue.", error);
     const slug = slugFromUrl();
-    const staticProducts = [
-      { slug: "royal-tea", name: "Qabila Royal Tea", description: "A robust CTC tea blend with green cardamom, rose petal, cinnamon, ginger and fennel.", ingredients: ["CTC Tea", "Green Cardamom Powder", "Rose Petal", "Cinnamon Powder", "Ginger Powder", "Fennel Powder"], image: "/images/qabila-tea-packaging.jpeg", variants: [{ id: 1, label: "Pack size to be confirmed", price: null, mrp: null, taxPercent: null, stock: 0, active: false, available: false }] },
-      { slug: "premium-tea", name: "Qabila Premium Tea", description: "Premium tea, as shown on the supplied Qabila package. Pack size, ingredients and specifications are to be confirmed.", ingredients: [], image: "/images/qabila-premium-tea-box.jpeg", variants: [{ id: 2, label: "Pack size to be confirmed", price: null, mrp: null, taxPercent: null, stock: 0, active: false, available: false }] },
-      { slug: "honey", name: "Qabila Honey", description: "Honey presented in a supplied Qabila jar. Pack size, weight and product details are to be confirmed.", ingredients: [], image: "/images/qabila-honey-jar.jpeg", variants: [{ id: 3, label: "Pack size to be confirmed", price: null, mrp: null, taxPercent: null, stock: 0, active: false, available: false }] }
-    ];
+    const staticProducts = qabilaPreviewProducts;
     productPageState.storefront = { products: staticProducts, settings: { codEnabled: false, serviceablePincodes: [], shippingFee: null, shippingTaxPercent: null } };
-    productPageState.product = staticProducts.find((product) => product.slug === slug) || staticProducts[0];
+    productPageState.product = staticProducts.find((product) => product.slug === slug);
+    if (!productPageState.product) {
+      showMissingProduct();
+      return;
+    }
     document.title = `${productPageState.product.name} — Qabila`;
     document.querySelector("#product-name").textContent = productPageState.product.name;
     document.querySelector(".breadcrumb-current").textContent = productPageState.product.name;

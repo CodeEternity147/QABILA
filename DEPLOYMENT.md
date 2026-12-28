@@ -21,7 +21,9 @@ Open `http://localhost:3000`.
 
 ## Vercel deployment
 
-`vercel.json` serves the storefront pages, but this repository currently has no Vercel API handler for `/api/storefront` or `/api/orders`. The catalogue, combo checkout and admin therefore require a separately configured compatible backend; do not rely on the Vercel deployment for orders until that is in place.
+Vercel is configured to deploy only the static frontend; it does not provide the storefront API or checkout. A compatible persistent backend is required before accepting orders. The existing Node server's SQLite database is not suitable for durable serverless storage.
+
+The `.vercelignore` allowlist excludes backend files, local databases and environment files from CLI deployments. Product prices and stock configured in the local SQLite database are not uploaded to Vercel.
 
 ```bash
 npm install

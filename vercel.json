@@ -1,5 +1,7 @@
 {
   "version": 2,
+  "framework": null,
+  "outputDirectory": "public",
   "rewrites": [
     { "source": "/shop", "destination": "/shop.html" },
     { "source": "/about", "destination": "/about.html" },
@@ -7,9 +9,7 @@
     { "source": "/faq", "destination": "/faq.html" },
     { "source": "/admin", "destination": "/admin.html" },
     { "source": "/admin/", "destination": "/admin.html" },
-    { "source": "/products/royal-tea", "destination": "/product.html" },
-    { "source": "/products/premium-tea", "destination": "/product.html" },
-    { "source": "/products/honey", "destination": "/product.html" },
+    { "source": "/products/:slug", "destination": "/product.html" },
     { "source": "/privacy-policy", "destination": "/policy.html" },
     { "source": "/shipping-policy", "destination": "/policy.html" },
     { "source": "/return-policy", "destination": "/policy.html" },

@@ -2,6 +2,8 @@
 
 A responsive Qabila storefront with the supplied Qabila logo and Royal Tea/Premium Tea product photography, a persistent SQLite product catalogue, inventory checks, Cash on Delivery checkout, order management, and a password-protected store admin. It uses Node.js built-ins; there are no npm package dependencies.
 
+The homepage Bestsellers carousel displays active catalogue products and uses the same pack selection and bag as the rest of the store. If the storefront API is unavailable, it shows a non-orderable product preview instead of relying on potentially outdated prices or stock.
+
 ## Requirements and local setup
 
 - Node.js 24 or newer. The project uses Node's built-in `node:sqlite` API.

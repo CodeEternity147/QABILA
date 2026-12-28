@@ -1,0 +1,50 @@
+html.qabila-loading,
+html.qabila-loading body {
+  overflow: hidden;
+}
+
+html.qabila-loading::before,
+html.qabila-loading::after {
+  position: fixed;
+  opacity: 1;
+  transition: opacity .3s ease;
+}
+
+html.qabila-loading::before {
+  content: "";
+  inset: 0;
+  z-index: 2147483645;
+  background: #071d16;
+}
+
+html.qabila-loading::after {
+  content: "";
+  z-index: 2147483646;
+  top: 50%;
+  left: 50%;
+  width: clamp(140px, 42vw, 180px);
+  aspect-ratio: 1.45;
+  border: 1px solid rgba(212, 175, 55, .4);
+  border-radius: 12px;
+  background: #fff url("/images/qabila-logo.png") center / 85% auto no-repeat;
+  box-shadow: 0 16px 45px rgba(0, 0, 0, .25);
+  transform: translate(-50%, -50%);
+  animation: qabila-loader-pulse 1.4s ease-in-out infinite;
+}
+
+html.qabila-loading.qabila-loaded::before,
+html.qabila-loading.qabila-loaded::after {
+  opacity: 0;
+}
+
+@keyframes qabila-loader-pulse {
+  50% { transform: translate(-50%, -50%) scale(1.035); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.qabila-loading::before,
+  html.qabila-loading::after {
+    animation: none;
+    transition: none;
+  }
+}

@@ -90,7 +90,14 @@ test("server supports secured product configuration, COD orders, stock and order
     const premiumTea = storefront.data.products.find((item) => item.slug === "premium-tea");
     assert.equal(premiumTea.name, "Qabila Premium Tea");
     assert.equal(premiumTea.ingredients.length, 0);
-    assert.match(premiumTea.image, /premium-tea-box\.jpeg$/);
+    assert.match(premiumTea.image, /bestseller-premium-tea\.jpeg$/);
+    for (const slug of ["acacia-honey", "masala-chai", "forest-honey"]) {
+      const item = storefront.data.products.find((entry) => entry.slug === slug);
+      assert.ok(item, `Expected ${slug} in the catalogue`);
+      assert.equal(item.variants[0].available, false);
+      assert.equal((await fetch(`${base}${item.image}`)).status, 200);
+      assert.equal((await fetch(`${base}/products/${slug}`)).status, 200);
+    }
 
     const deniedAdmin = await request(base, "/api/admin/orders");
     assert.equal(deniedAdmin.response.status, 401);

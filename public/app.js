@@ -361,12 +361,16 @@ function closeBag() {
 }
 
 function renderCatalog() {
-  const products = storefront.products.filter((product) => product.active && product.slug !== "royal-tea");
-  const section = document.querySelector("#more-products");
+  const preferredOrder = qabilaPreviewProducts.map((product) => product.slug);
+  const products = storefront.products.filter((product) => product.active).sort((a, b) => {
+    const aIndex = preferredOrder.indexOf(a.slug);
+    const bIndex = preferredOrder.indexOf(b.slug);
+    return (aIndex < 0 ? preferredOrder.length : aIndex) - (bIndex < 0 ? preferredOrder.length : bIndex);
+  });
   const grid = document.querySelector("#catalog-grid");
   if (!grid) return;
   grid.replaceChildren();
-  if (section) section.hidden = products.length === 0;
+  document.querySelector("#collection").hidden = products.length === 0;
 
   for (const product of products) {
     const card = document.createElement("article");
@@ -374,10 +378,13 @@ function renderCatalog() {
     const options = product.variants.map((variant) =>
       `<option value="${variant.id}" ${variant.active ? "" : "disabled"}>${escapeHtml(variant.label)}${variant.available ? ` · ${escapeHtml(productPrice(variant))}` : " · unavailable"}</option>`
     ).join("");
-    const variant = product.variants.find((item) => item.active) || null;
+    const variant = product.variants.find((item) => item.available)
+      || product.variants.find((item) => item.active)
+      || product.variants[0]
+      || null;
     const canAdd = Boolean(variant?.available);
     card.innerHTML = `
-      <div class="catalog-card-image"><img src="${escapeHtml(product.image)}" alt="${escapeHtml(product.name)} packaging"></div>
+      <a class="catalog-card-image" href="/products/${encodeURIComponent(product.slug)}"><img src="${escapeHtml(product.image)}" alt="${escapeHtml(product.name)}" loading="lazy"></a>
       <div class="catalog-card-copy">
         <p class="product-kicker">QABILA COLLECTION</p>
         <h3><a href="/products/${encodeURIComponent(product.slug)}">${escapeHtml(product.name)}</a></h3>
@@ -394,6 +401,7 @@ function renderCatalog() {
       </div>`;
     const select = card.querySelector(".catalog-variant");
     const addButton = card.querySelector(".catalog-add");
+    if (variant) select.value = String(variant.id);
     select.addEventListener("change", () => {
       const selected = product.variants.find((item) => String(item.id) === select.value);
       addButton.dataset.variant = selected?.id || "";
@@ -406,7 +414,33 @@ function renderCatalog() {
     saveButton.addEventListener("click", () => toggleWishlist(product.slug, saveButton));
     grid.append(card);
   }
+  updateCatalogControls();
 }
+
+const catalogGrid = document.querySelector("#catalog-grid");
+const catalogPrevious = document.querySelector(".catalog-previous");
+const catalogNext = document.querySelector(".catalog-next");
+
+function updateCatalogControls() {
+  const maxScroll = catalogGrid.scrollWidth - catalogGrid.clientWidth;
+  catalogPrevious.disabled = catalogGrid.scrollLeft <= 1;
+  catalogNext.disabled = catalogGrid.scrollLeft >= maxScroll - 1;
+}
+
+function scrollCatalog(direction) {
+  const card = catalogGrid.querySelector(".catalog-card");
+  if (!card) return;
+  const gap = parseFloat(getComputedStyle(catalogGrid).columnGap) || 0;
+  catalogGrid.scrollBy({
+    left: direction * (card.getBoundingClientRect().width + gap),
+    behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+  });
+}
+
+catalogPrevious.addEventListener("click", () => scrollCatalog(-1));
+catalogNext.addEventListener("click", () => scrollCatalog(1));
+catalogGrid.addEventListener("scroll", updateCatalogControls, { passive: true });
+window.addEventListener("resize", updateCatalogControls);
 
 function renderStorefront() {
   renderFeaturedProduct();
@@ -537,34 +571,18 @@ async function api(url, options = {}) {
 async function loadStorefront() {
   try {
     storefront = await api("/api/storefront");
+    document.querySelector("#catalog-notice").hidden = true;
     renderStorefront();
   } catch (error) {
     console.error("Unable to load the storefront.", error);
     storefront = {
-      products: [
-        {
-          id: 1, slug: "royal-tea", name: "Qabila Royal Tea",
-          description: "A robust CTC tea blend with green cardamom, rose petal, cinnamon, ginger and fennel.",
-          ingredients: ["CTC Tea", "Green Cardamom Powder", "Rose Petal", "Cinnamon Powder", "Ginger Powder", "Fennel Powder"],
-          image: "/images/qabila-tea-packaging.jpeg", active: true,
-          variants: [{ id: 1, label: "Pack size to be confirmed", sku: "", price: null, mrp: null, taxPercent: null, stock: 0, active: false, available: false }]
-        },
-        {
-          id: 2, slug: "premium-tea", name: "Qabila Premium Tea",
-          description: "Premium tea, as shown on the supplied Qabila package. Pack size, ingredients and specifications are to be confirmed.",
-          ingredients: [], image: "/images/qabila-premium-tea-box.jpeg", active: true,
-          variants: [{ id: 2, label: "Pack size to be confirmed", sku: "", price: null, mrp: null, taxPercent: null, stock: 0, active: false, available: false }]
-        },
-        {
-          id: 3, slug: "honey", name: "Qabila Honey",
-          description: "Honey presented in a supplied Qabila jar. Pack size, weight and product details are to be confirmed.",
-          ingredients: [], image: "/images/qabila-honey-jar.jpeg", active: true,
-          variants: [{ id: 3, label: "Pack size to be confirmed", sku: "", price: null, mrp: null, taxPercent: null, stock: 0, active: false, available: false }]
-        }
-      ],
+      products: qabilaPreviewProducts,
       settings: { shippingFee: null, freeShippingThreshold: null, shippingTaxPercent: null, pricesIncludeTax: false, codEnabled: false, codMinimum: "0.00", codMaximum: null, serviceablePincodes: [] }
     };
     renderStorefront();
+    const notice = document.querySelector("#catalog-notice");
+    notice.textContent = "The store is temporarily unavailable. Prices and ordering will return when it reconnects.";
+    notice.hidden = false;
     document.querySelector("#combo-status").textContent = "The store is temporarily unavailable. Please try again later.";
   }
 }
@@ -694,7 +712,7 @@ searchPanel.addEventListener("submit", (event) => {
     showToast("No products match that search.");
     return;
   }
-  document.querySelector(match.slug === "royal-tea" ? "#shop" : "#more-products")
+  document.querySelector(match.slug === "royal-tea" ? "#shop" : "#collection")
     .scrollIntoView({ behavior: "smooth" });
 });
 

@@ -562,6 +562,7 @@ async function handleApi(request, response, pathname) {
 }
 
 function staticFile(pathname) {
+  if (/^\/products\/[a-z0-9-]+\/?$/.test(pathname)) return path.join(root, "product.html");
   const files = {
     "/": "index.html",
     "/admin": "admin.html",
@@ -572,7 +573,10 @@ function staticFile(pathname) {
     "/admin.css": "admin.css",
     "/pages.css": "pages.css",
     "/product.css": "product.css",
+    "/preloader.css": "public/preloader.css",
+    "/preloader.js": "public/preloader.js",
     "/combo.js": "public/combo.js",
+    "/catalog-preview.js": "public/catalog-preview.js",
     "/app.js": "public/app.js",
     "/admin.js": "public/admin.js",
     "/info.js": "public/info.js",
@@ -639,11 +643,16 @@ function staticFile(pathname) {
     "/images/qabila-honey-jar.jpeg": "public/images/qabila-honey-jar.jpeg",
     "/images/qabila-royal-tea-campaign.jpeg": "public/images/qabila-royal-tea-campaign.jpeg",
     "/images/qabila-logo.png": "public/images/qabila-logo.png",
+    "/images/codeeternity-logo.png": "public/images/codeeternity-logo.png",
     "/images/qabila-royal-composition.png": "public/images/qabila-royal-composition.png",
     "/images/qabila-tea-lifestyle-1.png": "public/images/qabila-tea-lifestyle-1.png",
     "/images/qabila-honey-lifestyle-1.png": "public/images/qabila-honey-lifestyle-1.png",
     "/images/qabila-pantry-lifestyle-1.png": "public/images/qabila-pantry-lifestyle-1.png",
     "/images/qabila-tea-honey-lifestyle-1.png": "public/images/qabila-tea-honey-lifestyle-1.png",
+    "/images/bestseller-premium-tea.jpeg": "public/images/bestseller-premium-tea.jpeg",
+    "/images/bestseller-forest-honey.jpeg": "public/images/bestseller-forest-honey.jpeg",
+    "/images/bestseller-acacia-honey.jpeg": "public/images/bestseller-acacia-honey.jpeg",
+    "/images/bestseller-masala-chai.jpeg": "public/images/bestseller-masala-chai.jpeg",
   };
   const relative = files[pathname];
   if (!relative) return null;

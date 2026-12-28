@@ -1,7 +1,6 @@
 {
   "version": 2,
   "rewrites": [
-    { "source": "/", "destination": "/index.html" },
     { "source": "/shop", "destination": "/shop.html" },
     { "source": "/about", "destination": "/about.html" },
     { "source": "/contact", "destination": "/contact.html" },
@@ -15,5 +14,8 @@
     { "source": "/shipping-policy", "destination": "/policy.html" },
     { "source": "/return-policy", "destination": "/policy.html" },
     { "source": "/cancellation-policy", "destination": "/policy.html" }
+  ],
+  "redirects": [
+    { "source": "/", "destination": "/index.html", "permanent": false }
   ]
 }

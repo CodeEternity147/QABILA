@@ -268,11 +268,23 @@ async function loadProduct() {
     renderSelectedVariant();
     renderRelatedProducts(data.products, product.slug);
   } catch (error) {
-    document.querySelector(".gallery").hidden = true;
-    document.querySelector(".purchase-panel").hidden = true;
-    const panel = document.querySelector("#product-error");
-    panel.hidden = false;
-    panel.textContent = error.message;
+    const slug = slugFromUrl();
+    const staticProducts = [
+      { slug: "royal-tea", name: "Qabila Royal Tea", description: "A robust CTC tea blend with green cardamom, rose petal, cinnamon, ginger and fennel.", ingredients: ["CTC Tea", "Green Cardamom Powder", "Rose Petal", "Cinnamon Powder", "Ginger Powder", "Fennel Powder"], image: "/images/qabila-tea-packaging.jpeg", variants: [{ id: 1, label: "Pack size to be confirmed", price: null, mrp: null, taxPercent: null, stock: 0, active: false, available: false }] },
+      { slug: "premium-tea", name: "Qabila Premium Tea", description: "Premium tea, as shown on the supplied Qabila package. Pack size, ingredients and specifications are to be confirmed.", ingredients: [], image: "/images/qabila-premium-tea-box.jpeg", variants: [{ id: 2, label: "Pack size to be confirmed", price: null, mrp: null, taxPercent: null, stock: 0, active: false, available: false }] },
+      { slug: "honey", name: "Qabila Honey", description: "Honey presented in a supplied Qabila jar. Pack size, weight and product details are to be confirmed.", ingredients: [], image: "/images/qabila-honey-jar.jpeg", variants: [{ id: 3, label: "Pack size to be confirmed", price: null, mrp: null, taxPercent: null, stock: 0, active: false, available: false }] }
+    ];
+    productPageState.storefront = { products: staticProducts, settings: { codEnabled: false, serviceablePincodes: [], shippingFee: null, shippingTaxPercent: null } };
+    productPageState.product = staticProducts.find((product) => product.slug === slug) || staticProducts[0];
+    document.title = `${productPageState.product.name} — Qabila`;
+    document.querySelector("#product-name").textContent = productPageState.product.name;
+    document.querySelector(".breadcrumb-current").textContent = productPageState.product.name;
+    document.querySelector(".detail-description").textContent = productPageState.product.description;
+    productPageState.selectedVariant = productPageState.product.variants[0];
+    renderGallery();
+    renderVariants();
+    renderSelectedVariant();
+    renderRelatedProducts(staticProducts, productPageState.product.slug);
   }
 }
 

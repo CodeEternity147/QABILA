@@ -446,10 +446,31 @@ async function loadStorefront() {
     storefront = await api("/api/storefront");
     renderStorefront();
   } catch (error) {
-    console.error("Unable to load the live Qabila catalogue.", error);
-    const stockMessage = document.querySelector("#stock-message");
-    if (stockMessage) stockMessage.textContent = "Store catalogue is temporarily unavailable.";
-    showToast("Could not load live products. Check that the store server is running.");
+    storefront = {
+      products: [
+        {
+          id: 1, slug: "royal-tea", name: "Qabila Royal Tea",
+          description: "A robust CTC tea blend with green cardamom, rose petal, cinnamon, ginger and fennel.",
+          ingredients: ["CTC Tea", "Green Cardamom Powder", "Rose Petal", "Cinnamon Powder", "Ginger Powder", "Fennel Powder"],
+          image: "/images/qabila-tea-packaging.jpeg", active: true,
+          variants: [{ id: 1, label: "Pack size to be confirmed", sku: "", price: null, mrp: null, taxPercent: null, stock: 0, active: false, available: false }]
+        },
+        {
+          id: 2, slug: "premium-tea", name: "Qabila Premium Tea",
+          description: "Premium tea, as shown on the supplied Qabila package. Pack size, ingredients and specifications are to be confirmed.",
+          ingredients: [], image: "/images/qabila-premium-tea-box.jpeg", active: true,
+          variants: [{ id: 2, label: "Pack size to be confirmed", sku: "", price: null, mrp: null, taxPercent: null, stock: 0, active: false, available: false }]
+        },
+        {
+          id: 3, slug: "honey", name: "Qabila Honey",
+          description: "Honey presented in a supplied Qabila jar. Pack size, weight and product details are to be confirmed.",
+          ingredients: [], image: "/images/qabila-honey-jar.jpeg", active: true,
+          variants: [{ id: 3, label: "Pack size to be confirmed", sku: "", price: null, mrp: null, taxPercent: null, stock: 0, active: false, available: false }]
+        }
+      ],
+      settings: { shippingFee: null, freeShippingThreshold: null, shippingTaxPercent: null, pricesIncludeTax: false, codEnabled: false, codMinimum: "0.00", codMaximum: null, serviceablePincodes: [] }
+    };
+    renderStorefront();
   }
 }
 

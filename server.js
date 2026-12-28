@@ -3,6 +3,7 @@ const fs = require("node:fs");
 const http = require("node:http");
 const path = require("node:path");
 const { db } = require("./db");
+const { calculateComboDiscount } = require("./public/combo");
 const {
   HttpError,
   calculateTax,
@@ -245,7 +246,7 @@ function getOrderLines(items, settings) {
   const lines = [];
   for (const item of items) {
     const variant = db.prepare(`
-      SELECT v.*, p.name AS product_name, p.active AS product_active
+      SELECT v.*, p.name AS product_name, p.slug AS product_slug, p.active AS product_active
       FROM variants v JOIN products p ON p.id = v.product_id
       WHERE v.id = ?
     `).get(item.variantId);
@@ -255,26 +256,37 @@ function getOrderLines(items, settings) {
     if (variant.stock < item.quantity) fail(409, `${variant.label} has only ${variant.stock} available.`);
     if (variant.tax_bps === null) fail(409, "Product tax details are not configured yet.");
     const lineSubtotal = variant.price_paise * item.quantity;
-    const lineTax = calculateTax(lineSubtotal, variant.tax_bps, Boolean(settings.prices_include_tax));
     subtotal += lineSubtotal;
-    productTax += lineTax;
     lines.push({
       variant,
       quantity: item.quantity,
       lineSubtotal,
-      lineTax,
-      lineTotal: lineSubtotal + (settings.prices_include_tax ? 0 : lineTax),
     });
   }
+  const { discounts } = calculateComboDiscount(lines.map((line) => ({
+    variantId: line.variant.id,
+    slug: line.variant.product_slug,
+    unitPrice: line.variant.price_paise,
+    quantity: line.quantity,
+  })));
+  let discount = 0;
+  lines.forEach((line, index) => {
+    line.discount = discounts[index];
+    discount += line.discount;
+    const discountedSubtotal = line.lineSubtotal - line.discount;
+    line.lineTax = calculateTax(discountedSubtotal, line.variant.tax_bps, Boolean(settings.prices_include_tax));
+    productTax += line.lineTax;
+    line.lineTotal = discountedSubtotal + (settings.prices_include_tax ? 0 : line.lineTax);
+  });
   if (settings.shipping_fee_paise === null) fail(409, "Shipping charges are not configured yet.");
   if (settings.shipping_tax_bps === null) fail(409, "Shipping tax details are not configured yet.");
   const freeShipping = settings.free_shipping_threshold_paise !== null
-    && subtotal >= settings.free_shipping_threshold_paise;
+    && subtotal - discount >= settings.free_shipping_threshold_paise;
   const shipping = freeShipping ? 0 : settings.shipping_fee_paise;
   const shippingTax = calculateTax(shipping, settings.shipping_tax_bps, Boolean(settings.prices_include_tax));
-  const total = subtotal + shipping
+  const total = subtotal - discount + shipping
     + (settings.prices_include_tax ? 0 : productTax + shippingTax);
-  return { lines, subtotal, productTax, shipping, shippingTax, total };
+  return { lines, subtotal, discount, productTax, shipping, shippingTax, total };
 }
 
 function createOrder(input) {
@@ -303,22 +315,22 @@ function createOrder(input) {
       INSERT INTO orders (
         order_code, customer_name, email, phone, address_line, address_line_2, city, state, pincode,
         delivery_instructions, payment_method, subtotal_paise, product_tax_paise, shipping_paise,
-        shipping_tax_paise, total_paise, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'cod', ?, ?, ?, ?, ?, ?, ?)
+        shipping_tax_paise, total_paise, created_at, updated_at, discount_paise
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'cod', ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
       orderCode, order.customerName, order.email, order.phone, order.addressLine, order.addressLine2,
       order.city, order.state, order.pincode, order.deliveryInstructions, totals.subtotal, totals.productTax,
-      totals.shipping, totals.shippingTax, totals.total, now, now,
+      totals.shipping, totals.shippingTax, totals.total, now, now, totals.discount,
     );
     const orderId = Number(db.prepare("SELECT id FROM orders WHERE order_code = ?").get(orderCode).id);
     const insertItem = db.prepare(`
-      INSERT INTO order_items (order_id, variant_id, product_name, variant_label, sku, quantity, unit_price_paise, tax_bps, line_total_paise)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO order_items (order_id, variant_id, product_name, variant_label, sku, quantity, unit_price_paise, tax_bps, line_total_paise, discount_paise)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
     for (const line of totals.lines) {
       insertItem.run(
         orderId, line.variant.id, line.variant.product_name, line.variant.label, line.variant.sku || "",
-        line.quantity, line.variant.price_paise, line.variant.tax_bps, line.lineTotal,
+        line.quantity, line.variant.price_paise, line.variant.tax_bps, line.lineTotal, line.discount,
       );
     }
     db.exec("COMMIT");
@@ -360,6 +372,7 @@ function listOrders() {
     status: order.status,
     paymentMethod: order.payment_method,
     subtotal: amountToRupees(order.subtotal_paise),
+    discount: amountToRupees(order.discount_paise),
     productTax: amountToRupees(order.product_tax_paise),
     shipping: amountToRupees(order.shipping_paise),
     shippingTax: amountToRupees(order.shipping_tax_paise),
@@ -373,6 +386,7 @@ function listOrders() {
       sku: item.sku,
       quantity: item.quantity,
       unitPrice: amountToRupees(item.unit_price_paise),
+      discount: amountToRupees(item.discount_paise),
     })),
   }));
 }
@@ -558,6 +572,7 @@ function staticFile(pathname) {
     "/admin.css": "admin.css",
     "/pages.css": "pages.css",
     "/product.css": "product.css",
+    "/combo.js": "public/combo.js",
     "/app.js": "public/app.js",
     "/admin.js": "public/admin.js",
     "/info.js": "public/info.js",

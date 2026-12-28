@@ -86,6 +86,13 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS order_status_idx ON orders(status);
 `);
 
+if (!db.prepare("PRAGMA table_info(orders)").all().some((column) => column.name === "discount_paise")) {
+  db.exec("ALTER TABLE orders ADD COLUMN discount_paise INTEGER NOT NULL DEFAULT 0");
+}
+if (!db.prepare("PRAGMA table_info(order_items)").all().some((column) => column.name === "discount_paise")) {
+  db.exec("ALTER TABLE order_items ADD COLUMN discount_paise INTEGER NOT NULL DEFAULT 0");
+}
+
 const now = new Date().toISOString();
 db.prepare(`
   INSERT OR IGNORE INTO products (slug, name, description, ingredients_json, image_path, updated_at)

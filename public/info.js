@@ -1,10 +1,27 @@
 const menuToggle = document.querySelector(".menu-toggle");
 const nav = document.querySelector(".primary-nav");
-if (menuToggle) menuToggle.addEventListener("click", () => {
-  const open = menuToggle.getAttribute("aria-expanded") === "true";
-  menuToggle.setAttribute("aria-expanded", String(!open));
-  nav.classList.toggle("is-open", !open);
-});
+if (menuToggle && nav) {
+  const setMenuOpen = (open) => {
+    menuToggle.setAttribute("aria-expanded", String(open));
+    menuToggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+    nav.classList.toggle("is-open", open);
+  };
+  setMenuOpen(false);
+  menuToggle.addEventListener("click", () => setMenuOpen(menuToggle.getAttribute("aria-expanded") !== "true"));
+  nav.querySelectorAll("a").forEach((link) => link.addEventListener("click", () => setMenuOpen(false)));
+  document.addEventListener("click", (event) => {
+    if (!event.target.closest(".primary-nav, .menu-toggle")) setMenuOpen(false);
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && menuToggle.getAttribute("aria-expanded") === "true") {
+      setMenuOpen(false);
+      menuToggle.focus();
+    }
+  });
+  window.matchMedia("(min-width: 781px)").addEventListener("change", (event) => {
+    if (event.matches) setMenuOpen(false);
+  });
+}
 const searchPanel = document.querySelector(".search-panel");
 document.querySelector(".search-toggle")?.addEventListener("click", () => {
   searchPanel.hidden = !searchPanel.hidden;
@@ -24,7 +41,10 @@ searchPanel?.addEventListener("submit", async (event) => {
     searchPanel.hidden = true;
   }
 });
-document.querySelectorAll(".bag-button").forEach((button) => button.addEventListener("click", () => { window.location.href = "/"; }));
+document.querySelectorAll(".bag-button").forEach((button) => {
+  if (!button.hasAttribute("aria-label")) button.setAttribute("aria-label", "View shopping bag");
+  button.addEventListener("click", () => { window.location.href = "/"; });
+});
 document.querySelectorAll(".bag-count").forEach((node) => {
   try {
     const cart = JSON.parse(localStorage.getItem("qabila-bag-v2") || "{}");

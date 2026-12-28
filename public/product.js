@@ -331,10 +331,26 @@ document.querySelector(".pincode-check-button").addEventListener("click", () => 
 
 const menuToggle = document.querySelector(".menu-toggle");
 const nav = document.querySelector("#primary-nav");
+function setMenuOpen(open) {
+  menuToggle.setAttribute("aria-expanded", String(open));
+  menuToggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+  nav.classList.toggle("is-open", open);
+}
 menuToggle.addEventListener("click", () => {
-  const open = menuToggle.getAttribute("aria-expanded") === "true";
-  menuToggle.setAttribute("aria-expanded", String(!open));
-  nav.classList.toggle("is-open", !open);
+  setMenuOpen(menuToggle.getAttribute("aria-expanded") !== "true");
+});
+nav.querySelectorAll("a").forEach((link) => link.addEventListener("click", () => setMenuOpen(false)));
+document.addEventListener("click", (event) => {
+  if (!event.target.closest(".primary-nav, .menu-toggle")) setMenuOpen(false);
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && menuToggle.getAttribute("aria-expanded") === "true") {
+    setMenuOpen(false);
+    menuToggle.focus();
+  }
+});
+window.matchMedia("(min-width: 781px)").addEventListener("change", (event) => {
+  if (event.matches) setMenuOpen(false);
 });
 
 const searchPanel = document.querySelector(".search-panel");

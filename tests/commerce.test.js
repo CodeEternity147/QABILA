@@ -1,6 +1,22 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { calculateTax, parsePercent, parseRupees, validateOrder, validateSettings, validateVariant } = require("../commerce");
+const { calculateComboDiscount } = require("../public/combo");
+
+test("discounts each tea and honey pair, including mixed variants and paise rounding", () => {
+  const lines = [
+    { variantId: 5, slug: "honey", unitPrice: 1001, quantity: 1 },
+    { variantId: 3, slug: "royal-tea", unitPrice: 1999, quantity: 2 },
+    { variantId: 4, slug: "honey", unitPrice: 1002, quantity: 1 },
+    { variantId: 7, slug: "premium-tea", unitPrice: 1000, quantity: 1 },
+  ];
+  assert.deepEqual(calculateComboDiscount(lines), { discounts: [200, 800, 200, 0], pairs: 2 });
+  assert.deepEqual(calculateComboDiscount(lines.slice(0, 1)), { discounts: [0], pairs: 0 });
+  assert.deepEqual(calculateComboDiscount([
+    { variantId: 1, slug: "royal-tea", unitPrice: 3, quantity: 1 },
+    { variantId: 2, slug: "honey", unitPrice: 3, quantity: 1 },
+  ]), { discounts: [1, 0], pairs: 1 });
+});
 
 test("parses rupees and percentage values without accepting excess precision", () => {
   assert.equal(parseRupees("19.5", "price"), 1950);

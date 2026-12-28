@@ -10,9 +10,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css">
+  <script src="/combo.js" defer></script>
   <script src="/app.js" defer></script>
 </head>
-<body>
+<body class="home-page">
   <div class="reading-progress" aria-hidden="true"><span></span></div>
   <div class="announcement" role="region" aria-label="Qabila announcements">
     <span>Royal Tea &amp; Royal Honey</span>
@@ -77,6 +78,28 @@
       <p class="manifesto-copy" data-reveal>Tea warming in the cup. Honey catching the morning light. A pause before the day asks anything of you.</p>
     </section>
 
+    <section class="combo-feature" id="combo" aria-labelledby="combo-title">
+      <div class="combo-image" data-reveal>
+        <img src="/images/qabila-tea-honey-lifestyle-1.png" alt="Qabila Royal Tea and Honey together" loading="lazy">
+        <span class="combo-badge">Save<br><strong>20%</strong></span>
+      </div>
+      <div class="combo-copy" data-reveal>
+        <p class="section-kicker">The Qabila pairing</p>
+        <h2 id="combo-title">A little better,<br><em>together.</em></h2>
+        <p>Bring home Royal Tea and Honey together, and save 20% on each pair.</p>
+        <div class="combo-selectors">
+          <label for="combo-tea">Royal Tea<select id="combo-tea" disabled><option>Currently unavailable</option></select></label>
+          <label for="combo-honey">Honey<select id="combo-honey" disabled><option>Currently unavailable</option></select></label>
+        </div>
+        <div class="combo-pricing" aria-live="polite">
+          <strong id="combo-price">Price available when both products are ready</strong>
+          <span id="combo-saving"></span>
+        </div>
+        <button class="button button-gold combo-add" type="button" disabled>Add the pair to bag <span>→</span></button>
+        <p class="combo-note" id="combo-status">Both products must be available to order.</p>
+      </div>
+    </section>
+
     <section class="editorial-feature" id="shop">
       <div class="feature-art" data-reveal>
         <img src="/images/qabila-tea-lifestyle-1.png" alt="Qabila Royal Tea in a warm garden setting" loading="lazy">
@@ -124,7 +147,7 @@
         <div>
           <p>03 / Pairing</p>
           <h2>The Morning Pair</h2>
-          <a href="/shop">Explore the pantry <span>→</span></a>
+          <a href="#combo">Shop the pair <span>→</span></a>
         </div>
       </article>
     </section>
@@ -149,27 +172,32 @@
       </div>
     </section>
 
-    <section class="sensory" aria-label="Qabila tasting ritual">
-      <div class="sensory-copy" data-reveal>
-        <p class="section-kicker">The Sensory Note</p>
-        <h2>Steep slowly.<br><em>Savour fully.</em></h2>
-        <p>A considered cup begins with aroma, warmth and a moment of stillness.</p>
+    <section class="ritual-notes" aria-labelledby="ritual-notes-title">
+      <div class="ritual-notes-heading" data-reveal>
+        <p class="section-kicker">Made for your table</p>
+        <h2 id="ritual-notes-title">A little ritual,<br><em>all your own.</em></h2>
+        <a class="text-link" href="/shop">Find your favourite <span>→</span></a>
       </div>
-      <div class="sensory-image" data-reveal>
-        <img src="/images/qabila-tea-lifestyle-1.png" alt="Steaming tea beside a Royal Tea package" loading="lazy">
+      <div class="ritual-notes-grid">
+        <article class="ritual-note" data-reveal>
+          <span class="ritual-note-number">01</span>
+          <h3>The familiar cup</h3>
+          <p>Royal Tea brings a warm, aromatic pause to the everyday.</p>
+          <a href="/products/royal-tea">Discover Royal Tea <span>↗</span></a>
+        </article>
+        <article class="ritual-note" data-reveal>
+          <span class="ritual-note-number">02</span>
+          <h3>A golden touch</h3>
+          <p>Royal Honey adds a little golden sweetness to your pantry.</p>
+          <a href="/products/honey">Discover Royal Honey <span>↗</span></a>
+        </article>
+        <article class="ritual-note" data-reveal>
+          <span class="ritual-note-number">03</span>
+          <h3>Better together</h3>
+          <p>Two simple favourites, ready to make a moment feel like yours.</p>
+          <a href="/shop">Explore the collection <span>↗</span></a>
+        </article>
       </div>
-    </section>
-
-    <section class="reviews">
-      <p class="section-kicker" data-reveal>The Qabila Table</p>
-      <h2 data-reveal>Moments shared, <em>stories to come.</em></h2>
-      <p data-reveal>Genuine customer reviews will appear here only after a verified purchase is available.</p>
-    </section>
-
-    <section class="newsletter">
-      <p class="section-kicker">Notes from Qabila</p>
-      <h2>A royal letter<br><em>for your morning.</em></h2>
-      <p>Newsletter enrolment will be available after the mailing service and privacy notice are connected.</p>
     </section>
   </main>
 
@@ -196,7 +224,7 @@
       <div class="drawer-items"></div>
       <div class="empty-bag"><span>Q</span><p>The bag is ready for a royal ritual.</p><button class="text-link continue-shopping" type="button">Continue exploring →</button></div>
       <div class="drawer-footer" hidden>
-        <div class="bag-totals"><div><span>Subtotal</span><strong id="bag-subtotal">—</strong></div><div><span>Shipping</span><strong id="bag-shipping">—</strong></div><div><span>Tax</span><strong id="bag-tax">—</strong></div><div class="grand-total"><span>Total</span><strong id="bag-total">—</strong></div></div>
+        <div class="bag-totals"><div><span>Subtotal</span><strong id="bag-subtotal">—</strong></div><div id="bag-discount-row" hidden><span>Tea + Honey saving</span><strong id="bag-discount">—</strong></div><div><span>Shipping</span><strong id="bag-shipping">—</strong></div><div><span>Tax</span><strong id="bag-tax">—</strong></div><div class="grand-total"><span>Total</span><strong id="bag-total">—</strong></div></div>
         <p class="bag-readiness"></p>
         <button class="button button-emerald checkout-button" type="button">Continue to checkout</button>
       </div>

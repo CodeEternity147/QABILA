@@ -21,7 +21,7 @@ Open `http://localhost:3000`.
 
 ## Vercel deployment
 
-The project includes `api/index.js` and `vercel.json` to route Vercel requests through `server.js`.
+`vercel.json` serves the storefront pages, but this repository currently has no Vercel API handler for `/api/storefront` or `/api/orders`. The catalogue, combo checkout and admin therefore require a separately configured compatible backend; do not rely on the Vercel deployment for orders until that is in place.
 
 ```bash
 npm install
@@ -38,7 +38,7 @@ QABILA_ADMIN_PASSWORD=<16-plus-character unique secret>
 QABILA_COOKIE_SECURE=true
 ```
 
-Do not set `QABILA_DB_PATH` to a repository-relative path on Vercel. The app automatically uses `/tmp/qabila.sqlite` on Vercel, but `/tmp` is ephemeral and is suitable only for a demo. Admin sessions are also memory-backed and may reset between serverless instances. For real commerce, migrate to managed PostgreSQL and persistent server-side sessions before launch.
+If the backend is adapted for Vercel, do not set `QABILA_DB_PATH` to a repository-relative path. The app defaults to `/tmp/qabila.sqlite` on Vercel, but `/tmp` is ephemeral and is suitable only for a demo. Admin sessions are also memory-backed and may reset between serverless instances. For real commerce, migrate to managed PostgreSQL and persistent server-side sessions before launch.
 
 ## 2. Free and low-cost hosting
 

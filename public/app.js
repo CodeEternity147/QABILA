@@ -214,7 +214,6 @@ function calculateTotals() {
   const settings = storefront.settings;
   if (!settings || parsePaise(settings.shippingFee) === null || parseBasisPoints(settings.shippingTaxPercent) === null) return null;
   let subtotal = 0;
-  let productTax = 0;
   const lines = [];
   for (const [variantId, quantity] of Object.entries(cart)) {
     const variant = getVariant(variantId);
@@ -224,15 +223,23 @@ function calculateTotals() {
     if (price === null || rate === null) return null;
     const lineAmount = price * quantity;
     subtotal += lineAmount;
-    productTax += localTax(lineAmount, rate, settings.pricesIncludeTax);
-    lines.push({ variant, quantity });
+    lines.push({ variant, quantity, unitPrice: price, rate, lineAmount });
   }
   if (!lines.length) return null;
+  const { discounts } = QabilaCombo.calculateComboDiscount(lines.map((line) => ({
+    variantId: line.variant.id,
+    slug: line.variant.product.slug,
+    unitPrice: line.unitPrice,
+    quantity: line.quantity,
+  })));
+  const discount = discounts.reduce((sum, value) => sum + value, 0);
+  const productTax = lines.reduce((sum, line, index) =>
+    sum + localTax(line.lineAmount - discounts[index], line.rate, settings.pricesIncludeTax), 0);
   const threshold = parsePaise(settings.freeShippingThreshold);
-  const shipping = threshold !== null && subtotal >= threshold ? 0 : parsePaise(settings.shippingFee);
+  const shipping = threshold !== null && subtotal - discount >= threshold ? 0 : parsePaise(settings.shippingFee);
   const shippingTax = localTax(shipping, parseBasisPoints(settings.shippingTaxPercent), settings.pricesIncludeTax);
-  const total = subtotal + shipping + (settings.pricesIncludeTax ? 0 : productTax + shippingTax);
-  return { subtotal, productTax, shipping, shippingTax, total, lines };
+  const total = subtotal - discount + shipping + (settings.pricesIncludeTax ? 0 : productTax + shippingTax);
+  return { subtotal, discount, productTax, shipping, shippingTax, total, lines };
 }
 
 function checkoutReadiness() {
@@ -311,11 +318,15 @@ function renderBag() {
 
   const totals = calculateTotals();
   const bagSubtotal = document.querySelector("#bag-subtotal");
+  const discountRow = document.querySelector("#bag-discount-row");
+  const bagDiscount = document.querySelector("#bag-discount");
   const bagShipping = document.querySelector("#bag-shipping");
   const bagTax = document.querySelector("#bag-tax");
   const bagTotal = document.querySelector("#bag-total");
   const checkoutTotal = document.querySelector("#checkout-total");
   if (bagSubtotal) bagSubtotal.textContent = totals ? money(totals.subtotal) : "—";
+  if (discountRow) discountRow.hidden = !totals?.discount;
+  if (bagDiscount) bagDiscount.textContent = totals ? `−${money(totals.discount)}` : "—";
   if (bagShipping) bagShipping.textContent = totals ? money(totals.shipping) : "—";
   if (bagTax) bagTax.textContent = totals
     ? money(totals.productTax + totals.shippingTax) + (storefront.settings?.pricesIncludeTax ? " included" : "")
@@ -400,8 +411,90 @@ function renderCatalog() {
 function renderStorefront() {
   renderFeaturedProduct();
   renderCatalog();
+  renderCombo();
   renderBag();
 }
+
+function renderCombo() {
+  const selectors = [
+    { slug: "royal-tea", element: document.querySelector("#combo-tea") },
+    { slug: "honey", element: document.querySelector("#combo-honey") },
+  ];
+  for (const { slug, element } of selectors) {
+    const previous = element.value;
+    const product = storefront.products.find((item) => item.slug === slug && item.active);
+    const variants = product ? product.variants.filter((variant) => variant.available) : [];
+    element.replaceChildren();
+    if (!variants.length) {
+      element.add(new Option("Currently unavailable", ""));
+      element.disabled = true;
+      continue;
+    }
+    for (const variant of variants) {
+      element.add(new Option(`${variant.label} · ${productPrice(variant)}`, String(variant.id)));
+    }
+    if (variants.some((variant) => String(variant.id) === previous)) element.value = previous;
+    element.disabled = false;
+  }
+  renderComboPrice();
+}
+
+function selectedCombo() {
+  return ["#combo-tea", "#combo-honey"].map((selector) => getVariant(document.querySelector(selector).value));
+}
+
+function renderComboPrice() {
+  const variants = selectedCombo();
+  const available = variants.every((variant) => variant?.available);
+  const price = document.querySelector("#combo-price");
+  const saving = document.querySelector("#combo-saving");
+  document.querySelector(".combo-add").disabled = !available;
+  document.querySelector("#combo-status").textContent = available
+    ? "20% off each pair. Final savings depend on your bag; shipping and applicable tax are calculated there."
+    : "Both products must be available to order.";
+  if (!available) {
+    price.textContent = "Price available when both products are ready";
+    saving.textContent = "";
+    return;
+  }
+  const lines = variants.map((variant) => ({
+    variantId: variant.id,
+    slug: variant.product.slug,
+    unitPrice: parsePaise(variant.price),
+    quantity: 1,
+  }));
+  const subtotal = lines.reduce((sum, line) => sum + line.unitPrice, 0);
+  const discount = QabilaCombo.calculateComboDiscount(lines).discounts.reduce((sum, value) => sum + value, 0);
+  price.textContent = money(subtotal - discount);
+  saving.textContent = `Save ${money(discount)} on ${money(subtotal)}`;
+}
+
+document.querySelectorAll("#combo-tea, #combo-honey").forEach((select) => {
+  select.addEventListener("change", renderComboPrice);
+});
+document.querySelector(".combo-add").addEventListener("click", () => {
+  const variants = selectedCombo();
+  if (variants.some((variant) => !variant?.available)) {
+    showToast("Both products must be available to order.");
+    return;
+  }
+  const nextCart = { ...cart };
+  for (const variant of variants) {
+    const next = (nextCart[String(variant.id)] || 0) + 1;
+    if (next > 10 || next > variant.stock) {
+      showToast(`Only ${Math.min(10, variant.stock)} of ${variant.product.name} can be added.`);
+      return;
+    }
+    nextCart[String(variant.id)] = next;
+  }
+  if (Object.keys(nextCart).length > 10) {
+    showToast("Your bag can contain up to 10 product variants.");
+    return;
+  }
+  if (!saveStorage(CART_KEY, nextCart)) return;
+  cart = nextCart;
+  openBag();
+});
 
 function addToBag(variantId, quantity) {
   const variant = getVariant(variantId);
@@ -446,6 +539,7 @@ async function loadStorefront() {
     storefront = await api("/api/storefront");
     renderStorefront();
   } catch (error) {
+    console.error("Unable to load the storefront.", error);
     storefront = {
       products: [
         {
@@ -471,6 +565,7 @@ async function loadStorefront() {
       settings: { shippingFee: null, freeShippingThreshold: null, shippingTaxPercent: null, pricesIncludeTax: false, codEnabled: false, codMinimum: "0.00", codMaximum: null, serviceablePincodes: [] }
     };
     renderStorefront();
+    document.querySelector("#combo-status").textContent = "The store is temporarily unavailable. Please try again later.";
   }
 }
 
@@ -555,18 +650,28 @@ checkoutView.addEventListener("submit", async (event) => {
 
 const menuToggle = document.querySelector(".menu-toggle");
 const nav = document.querySelector(".primary-nav");
+function setMenuOpen(open) {
+  menuToggle.setAttribute("aria-expanded", String(open));
+  menuToggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+  nav.classList.toggle("is-open", open);
+}
 menuToggle.addEventListener("click", () => {
-  const isOpen = menuToggle.getAttribute("aria-expanded") === "true";
-  menuToggle.setAttribute("aria-expanded", String(!isOpen));
-  menuToggle.setAttribute("aria-label", isOpen ? "Open menu" : "Close menu");
-  nav.classList.toggle("is-open", !isOpen);
+  setMenuOpen(menuToggle.getAttribute("aria-expanded") !== "true");
 });
 nav.querySelectorAll("a").forEach((link) => {
-  link.addEventListener("click", () => {
-    menuToggle.setAttribute("aria-expanded", "false");
-    menuToggle.setAttribute("aria-label", "Open menu");
-    nav.classList.remove("is-open");
-  });
+  link.addEventListener("click", () => setMenuOpen(false));
+});
+document.addEventListener("click", (event) => {
+  if (!event.target.closest(".primary-nav, .menu-toggle")) setMenuOpen(false);
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && menuToggle.getAttribute("aria-expanded") === "true") {
+    setMenuOpen(false);
+    menuToggle.focus();
+  }
+});
+window.matchMedia("(min-width: 781px)").addEventListener("change", (event) => {
+  if (event.matches) setMenuOpen(false);
 });
 
 const searchPanel = document.querySelector(".search-panel");

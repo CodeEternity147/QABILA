@@ -203,12 +203,42 @@ test("server supports secured product configuration, COD orders, stock and order
     assert.equal(shipped.response.status, 200);
     assert.equal(shipped.data.order.status, "shipped");
 
+    const honey = storefront.data.products.find((item) => item.slug === "honey");
+    const honeyVariant = await request(base, `/api/admin/variants/${honey.variants[0].id}`, {
+      method: "PATCH", cookie, csrfToken,
+      body: { label: "Honey pack", sku: "QAB-HONEY-TEST", price: "50.00", mrp: "", taxPercent: "10", stock: 3, active: true },
+    });
+    assert.equal(honeyVariant.response.status, 200);
+    const comboOrder = await request(base, "/api/orders", {
+      method: "POST",
+      body: { ...orderInput, items: [
+        { variantId: product.variants[0].id, quantity: 1 },
+        { variantId: honey.variants[0].id, quantity: 1 },
+      ] },
+    });
+    assert.equal(comboOrder.response.status, 201);
+    assert.equal(comboOrder.data.total, 14440);
+    const comboOrders = await request(base, "/api/admin/orders", { cookie });
+    const savedCombo = comboOrders.data.orders.find((item) => item.orderCode === comboOrder.data.orderCode);
+    assert.equal(savedCombo.subtotal, "150.50");
+    assert.equal(savedCombo.discount, "30.10");
+    assert.equal(savedCombo.productTax, "4.00");
+    assert.equal(savedCombo.items.find((item) => item.product === "Qabila Royal Tea").discount, "20.10");
+    assert.equal(savedCombo.items.find((item) => item.product === "Qabila Honey").discount, "10.00");
+
     await stopServer(child);
     child = await startServer(port, path.join(temporaryDirectory, "store.sqlite"));
     const restartedStorefront = await request(base, "/api/storefront");
     const restartedRoyalTea = restartedStorefront.data.products.find((item) => item.slug === "royal-tea");
     const restartedPremiumTea = restartedStorefront.data.products.find((item) => item.slug === "premium-tea");
     assert.equal(restartedRoyalTea.variants.length, 1);
+    assert.equal(restartedRoyalTea.variants[0].stock, 1);
+    const restartLogin = await request(base, "/api/admin/login", {
+      method: "POST", body: { password: "test-password-123456789" },
+    });
+    const restartCookie = restartLogin.response.headers.get("set-cookie").split(";")[0];
+    const persistedOrders = await request(base, "/api/admin/orders", { cookie: restartCookie });
+    assert.equal(persistedOrders.data.orders.find((item) => item.orderCode === comboOrder.data.orderCode).discount, "30.10");
     assert.equal(restartedPremiumTea.variants.length, 1);
     assert.equal(restartedPremiumTea.ingredients.length, 0);
   } finally {

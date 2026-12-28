@@ -222,6 +222,7 @@ function renderOrders(orders) {
       </div>
       <p class="order-address">${escapeHtml(order.address)}${order.deliveryInstructions ? `<br>Note: ${escapeHtml(order.deliveryInstructions)}` : ""}</p>
       <p class="order-items">${items}</p>
+      ${Number(order.discount) > 0 ? `<p class="order-items">Tea + Honey saving: ${money(order.discount)}</p>` : ""}
       ${order.trackingNumber ? `<p class="order-address">Tracking: ${escapeHtml(order.trackingCarrier)} · ${escapeHtml(order.trackingNumber)}</p>` : ""}
       <form class="order-controls">
         <label>Status<select name="status">${options}</select></label>

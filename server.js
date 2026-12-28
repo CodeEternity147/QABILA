@@ -692,7 +692,7 @@ function start() {
 if (require.main === module) start();
 
 const httpHandler = (request, response) => server.emit("request", request, response);
-module.exports = { handler: httpHandler };
+module.exports = httpHandler;
 
 function shutdown() {
   server.close(() => {
